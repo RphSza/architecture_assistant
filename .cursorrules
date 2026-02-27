@@ -1,0 +1,91 @@
+# Architecture Assistant - Spec-Driven Development Rules
+
+## Core Principles
+
+- **Spec First**: Never write code before creating/updating specs in `/specs`
+- **Type Safety**: All data flows must be validated with Zod schemas
+- **Observability**: Every feature must include structured logging + error tracking
+- **Testing**: Unit tests required for business logic, E2E for critical paths
+- **Security**: Follow OWASP Top 10, validate all inputs, use RLS
+
+## Architecture Constraints
+
+- Frontend communicates with Supabase directly for CRUD (via RLS)
+- Backend (NestJS) handles: AI orchestration, payments, complex business logic, queues
+- Shared code lives in `packages/shared` (schemas, types, utils)
+- No circular dependencies between apps
+
+## Code Generation Guidelines
+
+### Before Generating Code
+
+1. Read relevant spec in `/specs/`
+2. Check `/specs/LessonsLearned.md` for past mistakes
+3. Verify API contracts
+
+### When Creating Features
+
+1. Generate Zod schema in `packages/shared/schemas` first
+2. Add structured logging (use `@archassist/observability`)
+3. Include error handling with Sentry context
+4. Write unit tests alongside implementation
+
+### File Naming
+
+- Components: `PascalCase.tsx`
+- Utils/services: `kebab-case.ts`
+- Tests: `*.test.ts` (co-located)
+
+### Forbidden
+
+- `any` type (use `unknown` + validation)
+- `console.log` (use structured logger)
+- Hardcoded secrets (use env vars)
+- Direct database queries in frontend (use Supabase client)
+
+## Testing Requirements
+
+- **Unit**: All services, utils, complex components
+- **Integration**: API endpoints, queue processors
+- **E2E**: Auth flow, core user journeys
+
+## Observability Requirements
+
+- **Logs**: Use Pino with context (userId, traceId, feature)
+- **Errors**: Wrap in try/catch, send to Sentry with breadcrumbs
+- **Metrics**: Track queue job duration, API latency
+- **Traces**: OpenTelemetry for cross-service requests
+
+## When Errors Occur
+
+1. Log error details to `/specs/LessonsLearned.md`
+2. Include: error message, root cause, fix applied
+3. Update relevant spec if requirements were unclear
+
+## Tech Stack Reference
+
+### Frontend
+- React 19, Vite 6, TypeScript 5.7
+- TanStack Query v5 + Zustand
+- TanStack Router (type-safe)
+- Tailwind CSS v4 + shadcn/ui
+- React Hook Form + Zod
+
+### Backend
+- NestJS 10.x (Fastify)
+- BullMQ (Redis)
+- Pino + OpenTelemetry + Sentry
+
+### Infrastructure
+- Supabase (PostgreSQL 16, Auth, Storage)
+- Redis 7.x (queues)
+
+## AI Agent Instructions
+
+When generating code:
+
+1. **Read the spec first** - Every feature has a spec in `/specs/`
+2. **Check lessons learned** - Avoid repeating past mistakes
+3. **Follow patterns** - Look at existing code for conventions
+4. **Test your output** - Include tests with implementation
+5. **Document decisions** - Update specs if making architectural choices
